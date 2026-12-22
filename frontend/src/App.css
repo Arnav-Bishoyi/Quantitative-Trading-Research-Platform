@@ -1,0 +1,534 @@
+.dashboard {
+  max-width: 1536px;
+  margin-inline: auto;
+  padding: 26px clamp(14px, 3vw, 40px) 42px;
+}
+
+.dashboard-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dashboard-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dashboard-header h1::before {
+  content: "";
+  width: 3px;
+  height: 0.75em;
+  background: var(--price);
+}
+
+.run-quote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 9px;
+  color: var(--muted);
+  font: 400 12px/1.4 var(--mono);
+}
+
+.run-quote strong {
+  color: var(--price);
+}
+
+.connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font: 400 11px/1.3 var(--mono);
+  white-space: nowrap;
+}
+
+.connection-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+
+.connection-status[data-connection="online"]::before {
+  background: var(--bid);
+}
+
+.connection-status[data-connection="offline"]::before {
+  background: var(--ask);
+}
+
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 290px);
+  grid-template-areas:
+    "quotes rail"
+    "charts rail"
+    "trades rail";
+  gap: 14px;
+  align-items: start;
+}
+
+.quote-strip {
+  grid-area: quotes;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.quote {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 11px clamp(10px, 1vw, 15px) 13px;
+  background: var(--surface);
+}
+
+.quote-price {
+  border-top: 2px solid var(--price);
+  padding-top: 9px;
+}
+
+.quote h2 {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.quote strong {
+  display: block;
+  margin-top: 4px;
+  font: 600 clamp(16px, 18cqw, 27px)/1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-price strong {
+  color: var(--price);
+}
+
+.quote-bid strong {
+  color: var(--bid);
+}
+
+.quote-ask strong {
+  color: var(--ask);
+}
+
+.panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.panel-heading,
+.balance-panel summary {
+  min-height: 43px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+
+.panel-heading h2,
+.balance-panel summary {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.panel-meta {
+  color: var(--muted);
+  font: 400 11px/1.4 var(--mono);
+}
+
+.chart-stack,
+.desk-rail {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.chart-stack {
+  grid-area: charts;
+}
+
+.desk-rail {
+  grid-area: rail;
+}
+
+.chart-viewport {
+  min-width: 0;
+  padding: 2px 9px 5px;
+}
+
+.price-chart {
+  height: clamp(265px, 29vw, 390px);
+}
+
+.activity-chart {
+  height: 222px;
+}
+
+.series-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font: 400 11px/1.3 var(--mono);
+}
+
+.series-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.series-key li::before {
+  content: "";
+  width: 10px;
+  border-top: 2px solid var(--series-color);
+}
+
+.volume-key {
+  --series-color: var(--volume);
+}
+
+.bid-key {
+  --series-color: var(--bid);
+}
+
+.ask-key {
+  --series-color: var(--ask);
+}
+
+.series-key .ask-key::before {
+  border-top-style: dashed;
+}
+
+.empty-state {
+  padding: 15px;
+  color: var(--muted);
+}
+
+.chart-stack .empty-state {
+  display: grid;
+  min-height: 205px;
+  place-items: center;
+  text-align: center;
+}
+
+.run-panel form {
+  padding: 13px 14px 15px;
+}
+
+.simulation-fields {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.simulation-fields legend {
+  margin-bottom: 7px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.run-fields,
+.agent-fields {
+  display: grid;
+  gap: 7px 10px;
+}
+
+.run-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.simulation-fields label {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.agent-fields label {
+  grid-template-columns: minmax(0, 1fr) 76px;
+}
+
+.stock-field {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.stock-hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.simulation-fields input,
+.simulation-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 7px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--input);
+  color: var(--ink);
+  font: 400 13px/1.3 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-fields input {
+  text-align: right;
+}
+
+.simulation-fields input:disabled,
+.simulation-fields select:disabled {
+  color: var(--muted);
+}
+
+.run-progress {
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
+}
+
+.run-status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font: 400 11px/1.4 var(--mono);
+}
+
+.status-label {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-label[data-state="running"],
+.status-label[data-state="completed"] {
+  color: var(--bid);
+}
+
+.status-label[data-state="paused"] {
+  color: var(--volume);
+}
+
+.status-label[data-state="failed"] {
+  color: var(--ask);
+}
+
+.run-progress progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  margin: 8px 0 12px;
+  border: 0;
+  background: var(--border);
+  accent-color: var(--price);
+}
+
+.run-progress progress::-webkit-progress-bar {
+  background: var(--border);
+}
+
+.run-progress progress::-webkit-progress-value {
+  background: var(--price);
+}
+
+.run-progress progress::-moz-progress-bar {
+  background: var(--price);
+}
+
+.simulation-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: 7px;
+}
+
+.simulation-actions button {
+  min-height: 35px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.simulation-actions .primary {
+  background: var(--price);
+  border-color: var(--price);
+  color: var(--desk);
+}
+
+.simulation-actions button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.simulation-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.error {
+  margin-top: 9px;
+  color: var(--ask);
+  font-size: 14px;
+}
+
+.trade-panel {
+  grid-area: trades;
+}
+
+.table-container {
+  max-height: 286px;
+  overflow: auto;
+  scrollbar-color: var(--border) transparent;
+}
+
+.table-container:focus-visible {
+  outline-offset: -2px;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 7px 13px;
+  border-bottom: 1px solid var(--grid);
+  white-space: nowrap;
+  text-align: left;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-raised);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+td {
+  font: 400 12px/1.4 var(--mono);
+}
+
+.numeric {
+  text-align: right;
+}
+
+tbody tr:hover {
+  background: var(--surface-raised);
+}
+
+.new-trade {
+  animation: trade-arrival 700ms ease-out;
+}
+
+@keyframes trade-arrival {
+  from { background: var(--trade-flash); }
+  to { background: transparent; }
+}
+
+.balance-panel summary {
+  cursor: pointer;
+}
+
+.balance-panel:not([open]) summary {
+  border-bottom-color: transparent;
+}
+
+.balance-panel summary::marker {
+  color: var(--muted);
+}
+
+.balance-panel .table-container {
+  max-height: 230px;
+}
+
+@media (max-width: 1200px) {
+  .quote-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .desk-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "quotes" "rail" "charts" "trades";
+  }
+
+  .agent-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard {
+    padding-top: 17px;
+  }
+
+  .quote-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Keep the bid and ask together on the second row. */
+  .quote-spread {
+    grid-area: 1 / 2;
+  }
+
+  .agent-fields label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agent-fields input {
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-trade {
+    animation: none;
+  }
+}

@@ -1,0 +1,24 @@
+services:
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    environment:
+      SIMULATION_API_TARGET: http://backend:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+  backend:
+    build: ./backend
+
+
+# build: builds the container from the Dockerfile in ./frontend.
+#
+# ports: connects port 5173 on device (left) to port 5173 in
+# the container (right), so http://localhost:5173 reaches the app.
+#
+# volumes: links the local frontend folder into the container so
+# code edits show up live. The second entry keeps the container's
+# own node_modules from being replaced.

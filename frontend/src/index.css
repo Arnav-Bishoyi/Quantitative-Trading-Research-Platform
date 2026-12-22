@@ -1,0 +1,45 @@
+:root {
+  --desk: #111210;
+  --surface: #191b17;
+  --surface-raised: #22251f;
+  --input: #141612;
+  --border: #383c33;
+  --grid: #2e332b;
+  --ink: #f1f1e8;
+  --muted: #adb2a5;
+  --price: #d7ed88;
+  --price-marker: #829850;
+  --bid: #89c9a5;
+  --ask: #eda090;
+  --volume: #d0b279;
+  --crosshair: #979e91;
+  --trade-flash: #323e24;
+  --sans: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --mono: "IBM Plex Mono", monospace;
+
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--desk);
+  font: 400 16px/1.4 var(--sans);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--price);
+  outline-offset: 3px;
+}

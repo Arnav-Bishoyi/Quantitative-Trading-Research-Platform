@@ -1,0 +1,15 @@
+# Simulation engine
+numpy
+sortedcontainers
+
+# API
+fastapi
+uvicorn[standard]
+httpx
+
+# Historical daily prices
+pandas
+yfinance>=1.0,<2
+
+# Testing
+pytest
