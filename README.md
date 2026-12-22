@@ -8,7 +8,7 @@ I’m working toward [historical backtesting](docs/backtesting-plan.md) and [mac
 
 ## Project origins
 
-I proposed the market simulator idea for CS 222. The starting point for this repository is the [Algorithmic Trading Market Simulator](https://github.com/Arnav-Bishoyi/Algorithmic-Trading-Market-Simulator---CS222-Project), built as a team project. My work included connecting FastAPI to the simulation engine, redesigning the React dashboard and integrating Yahoo Finance quotes.
+I proposed the market simulator idea for CS 222. The starting point for this repository is the [Algorithmic Trading Market Simulator](https://github.com/Arnav-Bishoyi/Algorithmic-Trading-Market-Simulator---CS222-Project), built as a team project.
 
 I’m now developing the platform independently, with a focus on trading costs, risk and how well strategies perform on unseen data.
 
