@@ -42,7 +42,7 @@ This illustrative response shows the fields the dashboard could use. The numbers
 
 ## Backend components
 
-- [Historical data loader](../backend/backtesting/data_loader.py) — implemented for five symbols
+- [Historical data loader](../backend/backtesting/data_loader.py) and [offline dataset builder](../backend/backtesting/dataset.py) — implemented
 - `backend/backtesting/engine.py`: the day-by-day backtest loop
 - `backend/backtesting/metrics.py`: return, drawdown, and Sharpe calculations
 - `backend/strategies/`: strategies shared with the simulation engine

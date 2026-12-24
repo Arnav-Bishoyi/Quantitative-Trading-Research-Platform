@@ -4,7 +4,7 @@ import datetime as dt
 from itertools import pairwise
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Literal, Protocol
+from typing import Annotated, Literal, Protocol
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -12,7 +12,9 @@ import yfinance as yf
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from yfinance.exceptions import YFPricesMissingError
 
-from stock_quotes import StockSymbol
+# Historical US equities use provider notation (for example BRK-B).
+# The simulation's starting-quote allowlist is deliberately independent.
+HistoricalTicker = Annotated[str, Field(pattern=r"^[A-Z]{1,5}(-[A-Z])?$")]
 
 
 class ProviderUnavailable(RuntimeError):
@@ -21,6 +23,15 @@ class ProviderUnavailable(RuntimeError):
 
 class InsufficientHistory(ValueError):
     """There are too few trading sessions before the requested period."""
+
+
+class SessionMismatch(ValueError):
+    """An exchange calendar was supplied and the observed sessions differ."""
+
+    def __init__(self, expected: set[dt.date], observed: set[dt.date]):
+        self.missing = sorted(expected - observed)
+        self.unexpected = sorted(observed - expected)
+        super().__init__(f"{len(self.missing)} missing and {len(self.unexpected)} unexpected sessions")
 
 
 class DailyBar(BaseModel):
@@ -45,7 +56,7 @@ class DailyBar(BaseModel):
 class HistoricalDataProvider(Protocol):
     name: str
 
-    def fetch(self, ticker: StockSymbol, start: dt.date | None, end: dt.date) -> list[DailyBar]:
+    def fetch(self, ticker: HistoricalTicker, start: dt.date | None, end: dt.date) -> list[DailyBar]:
         """Return adjusted bars through end, inclusive. None requests all earlier history."""
         ...
 
@@ -53,7 +64,7 @@ class HistoricalDataProvider(Protocol):
 class YFinanceProvider:
     name = "yfinance"
 
-    def fetch(self, ticker: StockSymbol, start: dt.date | None, end: dt.date) -> list[DailyBar]:
+    def fetch(self, ticker: HistoricalTicker, start: dt.date | None, end: dt.date) -> list[DailyBar]:
         period = {"start": start.isoformat()} if start else {"period": "max"}
         try:
             frame = yf.Ticker(ticker).history(
@@ -95,7 +106,7 @@ class HistoryRequest(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True)
 
-    ticker: StockSymbol
+    ticker: HistoricalTicker
     start_date: dt.date
     end_date: dt.date
     warmup_sessions: int = Field(ge=0)
@@ -145,10 +156,12 @@ class HistoricalDataLoader:
 
     def load(
         self,
-        ticker: StockSymbol,
+        ticker: HistoricalTicker,
         start_date: dt.date,
         end_date: dt.date,
         warmup_sessions: int = 0,
+        *,
+        expected_dates: set[dt.date] | None = None,
     ) -> HistoricalData:
         """Load an inclusive date range and exactly the requested preceding sessions."""
         request = HistoryRequest(
@@ -157,19 +170,21 @@ class HistoricalDataLoader:
         )
         # Today's bar can still change. Never freeze it or a partial future range.
         if end_date >= dt.datetime.now(ZoneInfo("America/New_York")).date():
-            return self._fetch(request)
+            return self._fetch(request, expected_dates)
 
         path = self.cache_dir / (
             f"{request.provider}-{ticker}-{start_date}-{end_date}-{warmup_sessions}-adjusted.json"
         )
         try:
             cached = HistoricalData.model_validate_json(path.read_bytes())
-            if cached.request == request:
+            if cached.request == request and (
+                expected_dates is None or {bar.date for bar in cached.sessions} == expected_dates
+            ):
                 return cached
         except (FileNotFoundError, ValidationError):
             pass  # Missing or invalid snapshots are replaced after a valid fetch.
 
-        data = self._fetch(request)
+        data = self._fetch(request, expected_dates)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         # Readers must never see a partially written JSON file.
         with NamedTemporaryFile(dir=self.cache_dir, delete=False) as temp:
@@ -177,7 +192,7 @@ class HistoricalDataLoader:
         Path(temp.name).replace(path)
         return data
 
-    def _fetch(self, request: HistoryRequest) -> HistoricalData:
+    def _fetch(self, request: HistoryRequest, expected_dates: set[dt.date] | None) -> HistoricalData:
         start = request.start_date
         count = request.warmup_sessions
         # Allow for weekends and holidays, then widen once if the dates were sparse.
@@ -192,6 +207,10 @@ class HistoricalDataLoader:
             raise ValueError("Duplicate trading date")
         earlier = [bar for bar in bars if bar.date < start]
         sessions = tuple(bar for bar in bars if start <= bar.date <= request.end_date)
+        if expected_dates is not None:
+            observed = {bar.date for bar in sessions}
+            if observed != expected_dates:
+                raise SessionMismatch(expected_dates, observed)
         if sessions and len(earlier) < count:
             raise InsufficientHistory(
                 f"{request.ticker} needs {count} warm-up sessions before {start}, "

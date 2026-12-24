@@ -1,6 +1,6 @@
 # Proposed ML strategy for daily stock backtests
 
-**Status — Design only.** The current loader accepts five stocks, one at a time, and the simulated exchange runs independently. The larger dataset, training pipeline, historical execution loop and ML agent are planned. There are no model performance results. See the [backtesting plan](backtesting-plan.md) for implementation order.
+**Status — Model design only.** The [offline panel](data-sources.md) contains daily bars and trailing features. Training, historical replay and an ML agent are planned. There are no model performance results. See the [backtesting plan](backtesting-plan.md) for implementation order.
 
 **Research question** — Can a supervised autoencoder and a multilayer perceptron (MLP) earn more after trading costs than a simpler model using the same information, without taking larger drawdowns or making inference too slow?
 
@@ -15,9 +15,9 @@ These are participant submissions to two different competitions. Our data, retur
 
 ## Training across stocks
 
-Collect ten years of daily data for a target of [100 US stocks across 11 sectors](data-sources.md#proposed-training-universe). Fit **one shared model per walk-forward window** using only the training dates in that window. Each example represents one stock at one session close. Score each stock with the same frozen model, then replay one ticker per run. For example, an AAPL decision can use the technology sector's return that day without buying any other stock.
+Use the [2016–2025 panel of 100 stocks per session across 11 groups](data-sources.md#training-universe). Fit **one shared model per walk-forward window** using only the training dates in that window. Each example represents one stock at one session close. Score each stock with the same frozen model, then replay one ticker per run. For example, an AAPL decision can use the technology sector's return that day without buying any other stock.
 
-The dataset could contain roughly 252,000 rows before filtering. Pooling gives the model examples from different businesses and volatility conditions. It can also hide stock-specific behavior or favor sectors with more observations. Track sample counts and compare performance by sector. Many stocks react to the same news, so 100 observations on one day still represent one market date.
+The initial dataset contains 251,400 rows before filtering. Pooling gives the model examples from different businesses and volatility conditions. It can also hide stock-specific behavior or favor sectors with more observations. Track sample counts and compare performance by sector. Many stocks react to the same news, so 100 observations on one day still represent one market date.
 
 | Proposed features | Information available at the decision close |
 | --- | --- |
@@ -70,7 +70,7 @@ The cost estimate influences the decision. Only actual fills affect the ledger. 
 | Component | Current behavior | Proposed integration |
 | --- | --- | --- |
 | `backend/strategies/` | Empty package | Train offline. Save the feature order, preprocessing, model weights, training cutoff and configuration together. Load a frozen version for each evaluation window. Keep training out of API requests and simulation steps. |
-| `backend/backtesting/` | Loads and validates one ticker per request | Look up the selected ticker's dated feature row and the model trained before that window. The risk and cost rule returns a target. The planned execution and portfolio modules size the order, fill at the next open, charge fees and mark holdings at the close. |
+| `backend/backtesting/` | Loads one ticker per request and builds a separate offline feature panel | Look up the selected ticker's dated feature row and the model trained before that window. The risk and cost rule returns a target. The planned execution and portfolio modules size the order, fill at the next open, charge fees and mark holdings at the close. |
 | [Simulation agents](../backend/simulation/agents.py) and [order book](../backend/simulation/order_book.py) | `Agent.decide()` returns `OrderRequest` objects. [Simulation](../backend/simulation/simulation.py) submits them, handles partial fills and updates ledgers. | A later agent adapter would translate target changes into limit orders, account for outstanding orders and reconcile actual fills. It would need a funded budget because simulated ledgers start at zero and allow negative balances. |
 
 The historical replay should use recorded opens. The simulated exchange generates its own prices. A simulation step has no fixed duration, and the agent's price history lacks daily OHLCV. Before testing an ML agent, define comparable observations and train or validate on that input format. The separate manual `POST /orders` book cannot route trades into a simulation.
