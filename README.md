@@ -114,7 +114,8 @@ Simulation engine                                  StockQuotes ──► Yahoo F
 | Order book | `backend/simulation/order_book.py` | Matches orders by best price, then earliest time. Handles partial fills and cancels. | The simulation loop and the agents. | Python, sortedcontainers |
 | Agents and simulation loop | `backend/simulation/agents.py`, `backend/simulation/simulation.py` | Each step, every trader decides on orders in a shuffled turn order. The loop expires old orders and tracks each trader's cash and shares. | The order book and the API controller. | Python, NumPy |
 | Stock quotes | `backend/stock_quotes.py` | Gets one starting price for AAPL, MSFT, NVDA, TSLA, or AMZN. Nothing is fetched during a run. | The API controller and Yahoo Finance. | Python, httpx |
-| Historical data | `backend/backtesting/data_loader.py` | Loads and validates adjusted daily prices and volume for backtesting. | Yahoo Finance and a local file cache. | Python, yfinance, Pydantic |
+| Single-stock history | `backend/backtesting/data_loader.py` | Loads and validates adjusted daily prices and volume for one ticker. | Yahoo Finance by default and a local file cache. | Python, yfinance, Pydantic |
+| Historical dataset | `backend/backtesting/dataset.py` | Checks trading dates and calculates stock and peer features for 100 stocks per session. | A local price archive, dated membership and the historical data loader. | Python, pandas, exchange-calendars, DuckDB |
 
 The simulation engine has no web code in it, so it can be tested without starting the API. Docker Compose runs two containers: `frontend` (Node.js 22) and `backend` (Python 3.13).
 
@@ -148,15 +149,13 @@ From the repository root, with backend dependencies installed, run
 PYTHONPATH=backend python -m backtesting.dataset --download
 ```
 
-The first build downloads a public price archive (about 237 MB). The command reuses an existing archive offline. It validates each stock against the US exchange calendar and builds `data/training/panel.parquet` plus `data/training/manifest.json`. Check for `"status": "complete"` before using the panel.
+The first build downloads a public price archive (about 237 MB). Subsequent builds reuse it offline. The builder checks each stock against the exchange calendar and writes `data/training/panel.parquet` and `data/training/manifest.json`. If a rebuild fails, the previous Parquet file can still be on disk. Check that the manifest says `"status": "complete"` and that the file matches its checksum.
 
-The [dataset guide](docs/data-sources.md) explains how to query the 251,400 rows, reproduce the snapshot, and interpret the 11 research groups and dated replacements. The data includes adjusted prices, volume and trailing features. The build runs separately from the dashboard.
+The first build produced 251,400 rows across 2,514 trading sessions. Each day includes 100 stocks from 11 research groups. Replacements bring the total to 112 distinct securities over ten years. The [dataset guide](docs/data-sources.md#build-and-inspect) shows how to verify the checksum and query a stock across a ticker change.
 
 ## Current state and limitations
 
-The order book, all four trader types, the simulation loop, the simulation API, starting prices for five stocks, the dashboard, and the historical data loader are working.
-
-- **Backtesting engine.** The loader is ready. Strategy replay, performance metrics, and the dashboard integration are still planned. See the [implementation plan](docs/backtesting-plan.md) and [initial design](docs/backtesting-design.md).
+- **Historical backtesting.** You can load prices and build the research dataset independently of the dashboard. The [next step](docs/backtesting-plan.md#2-define-a-reusable-strategy-interface) is a shared strategy interface. Historical replay, performance metrics and dashboard integration are still planned.
 - **ML strategy.** `backend/strategies/` is empty. The [research plan](docs/ml-trading-strategy.md) proposes training one supervised autoencoder and multilayer perceptron on roughly ten years of daily data across [100 US stocks](docs/data-sources.md#training-universe). The first backtests would trade one stock at a time. The simulator would keep its five starting-quote options.
 - **Manual orders.** `POST /orders` uses its own order book and has no effect on the simulation.
 - **Saved runs.** Results live in memory and are cleared when the backend restarts.
