@@ -1,6 +1,6 @@
 # Backtesting engine implementation plan
 
-**Status** — Phase 1 supports five symbols, one per request. The 100-stock dataset, shared model and phases 2–5 are proposed. This plan builds on the [initial design](backtesting-design.md) and [historical data research](data-sources.md).
+**Status** — Phases 1 and 1a provide a single-ticker loader and a 2016–2025 research panel. The shared model and phases 2–5 are proposed. This plan builds on the [initial design](backtesting-design.md) and [historical data research](data-sources.md).
 
 ## Goal
 
@@ -12,7 +12,7 @@ The simulator currently uses a stock quote to set the starting price. Its agents
 
 | Decision | Proposed behavior |
 | --- | --- |
-| Training data | About ten years of adjusted daily history for a [universe of 100 US stocks](data-sources.md#proposed-training-universe) across 11 sectors |
+| Training data | About ten years of adjusted daily history for a [universe of 100 US stocks](data-sources.md#training-universe) across 11 sectors |
 | Strategies | Fit one supervised autoencoder and MLP across stocks per training window. Evaluate the same model separately on each eligible stock against buy and hold and simple rules. |
 | Portfolio | One ticker per replay, inclusive start and end dates, USD cash and whole shares, with no borrowing or short selling |
 | Execution | A decision made after a close can trade at the next available session's open. Charge a flat commission per filled order. |
@@ -32,14 +32,14 @@ Daily prices cannot tell us the order queue or the exact price a large trade wou
 
 **Acceptance check** — The [offline tests](../backend/tests/test_data_loader.py) verify that unordered sessions spanning a weekend are returned in order, duplicate dates are rejected, and a second identical request uses the cache. See the [usage example](../README.md#load-historical-prices).
 
-### 1a. Expand the historical dataset for ML training (proposed)
+### 1a. Expand the historical dataset for ML training
 
-- [ ] Separate historical ticker validation from the five-symbol `StockSymbol` type imported from `backend/stock_quotes.py`. Keep the starting quote service and dashboard choices unchanged.
-- [ ] Build a dated membership list following the [selection and data quality rules](data-sources.md#selection-and-data-quality). Check provider coverage before committing to the full ten-year period.
-- [ ] Add a batch loader around the existing per-symbol provider and cache. Save progress and failures so an interrupted download can resume. Keep one row per security and trading date. Distinguish missing records from market closures and never fill prices across symbols.
-- [ ] Prepare offline training data and dated peer features separately from the single-ticker replay. An API request should not download the entire universe or retrain a model.
+- [x] Separate historical ticker validation from the simulator's five starting quotes.
+- [x] Build a [dated research universe](data-sources.md#selection-and-data-quality) and check ten years of coverage. The initial groups are fixed at formation. Official sector histories and exit proceeds still need separate review before scoring.
+- [x] Load a bulk price archive through the per-symbol cache. Check exchange sessions, record failures, and resume from validated intervals.
+- [x] Prepare close-of-session stock and peer features offline, independently of API requests and replay.
 
-**Proposed acceptance check** — Use synthetic histories with different listing dates, a sector change and a failed download. Verify that a retry reuses valid cached bars, dated membership excludes ineligible stocks, and a change to a future bar cannot change an earlier feature for any stock.
+**Acceptance check** — [Offline tests](../backend/tests/test_dataset.py) exercise retries, gaps, different entry dates, sector and ticker changes, cached progress and the effect of future prices on earlier features. See the [build instructions](../README.md#build-the-historical-dataset).
 
 ### 2. Define a reusable strategy interface
 

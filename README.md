@@ -2,9 +2,9 @@
 
 How does a trading strategy perform on historical prices, and what happens when it has to compete for fills in an order book? I’m building this platform to study both questions.
 
-Today you can run a simulated exchange, change the mix of traders, and watch prices, spreads and volume change on the dashboard. You can also load adjusted daily prices for five stocks from Python.
+Today you can run a simulated exchange, change the mix of traders, and watch prices, spreads and volume change on the dashboard. You can also load individual stock histories from Python or build a 2016–2025 research dataset with 100 stocks per trading day.
 
-I’m working toward [historical backtesting](docs/backtesting-plan.md) and [machine learning strategies](docs/ml-trading-strategy.md). The first research goal is to test whether a model trained across [100 US stocks](docs/data-sources.md#proposed-training-universe) can outperform simpler strategies after trading costs. Historical replay, model training and portfolio optimization are planned.
+I’m working toward [historical backtesting](docs/backtesting-plan.md) and [machine learning strategies](docs/ml-trading-strategy.md). The first research goal is to test whether a model trained across [100 US stocks](docs/data-sources.md#training-universe) can outperform simpler strategies after trading costs. Historical replay, model training and portfolio optimization are planned.
 
 ## Project origins
 
@@ -120,7 +120,7 @@ The simulation engine has no web code in it, so it can be tested without startin
 
 ## Load historical prices
 
-The Python loader currently accepts one of the five dashboard symbols per request (AAPL, MSFT, NVDA, TSLA or AMZN). After installing the backend requirements, run this example from the repository root.
+The Python loader accepts one uppercase US equity symbol per request, including class shares such as `BRK-B`. Coverage depends on yfinance. The simulator still offers its original five starting quotes. After installing the backend requirements, run this example from the repository root.
 
 ```sh
 PYTHONPATH=backend python - <<'PY'
@@ -140,12 +140,24 @@ Both dates are inclusive. Each session has a date, adjusted open, high, low, clo
 
 The first request needs internet access. Completed date ranges are cached under `data/backtesting/` in the working directory. An identical request can reuse that snapshot offline. To refresh it, remove the matching JSON file. Ranges ending today or later in New York time bypass the cache because prices can still change. Keep downloaded data out of Git.
 
+## Build the historical dataset
+
+From the repository root, with backend dependencies installed, run
+
+```sh
+PYTHONPATH=backend python -m backtesting.dataset --download
+```
+
+The first build downloads a public price archive (about 237 MB). The command reuses an existing archive offline. It validates each stock against the US exchange calendar and builds `data/training/panel.parquet` plus `data/training/manifest.json`. Check for `"status": "complete"` before using the panel.
+
+The [dataset guide](docs/data-sources.md) explains how to query the 251,400 rows, reproduce the snapshot, and interpret the 11 research groups and dated replacements. The data includes adjusted prices, volume and trailing features. The build runs separately from the dashboard.
+
 ## Current state and limitations
 
 The order book, all four trader types, the simulation loop, the simulation API, starting prices for five stocks, the dashboard, and the historical data loader are working.
 
 - **Backtesting engine.** The loader is ready. Strategy replay, performance metrics, and the dashboard integration are still planned. See the [implementation plan](docs/backtesting-plan.md) and [initial design](docs/backtesting-design.md).
-- **ML strategy.** `backend/strategies/` is empty. The [research plan](docs/ml-trading-strategy.md) proposes training one supervised autoencoder and multilayer perceptron on roughly ten years of daily data across [100 US stocks](docs/data-sources.md#proposed-training-universe). The first backtests would trade one stock at a time. The simulator would keep its five starting-quote options.
+- **ML strategy.** `backend/strategies/` is empty. The [research plan](docs/ml-trading-strategy.md) proposes training one supervised autoencoder and multilayer perceptron on roughly ten years of daily data across [100 US stocks](docs/data-sources.md#training-universe). The first backtests would trade one stock at a time. The simulator would keep its five starting-quote options.
 - **Manual orders.** `POST /orders` uses its own order book and has no effect on the simulation.
 - **Saved runs.** Results live in memory and are cleared when the backend restarts.
 - **Frontend tests.** The frontend has lint and build checks but no automated tests.
@@ -197,7 +209,7 @@ npm --prefix frontend run build
 backend/             FastAPI routes, simulation controls, stock quotes, and tests
 backend/simulation/  Trader strategies, order book, and simulation engine
 backend/tests/       Simulation and historical data tests
-backend/backtesting/ Historical data loader and local cache management
+backend/backtesting/ Historical prices, research universe, dataset build and features
 backend/strategies/  Planned strategy library (empty)
 frontend/            React and TypeScript dashboard built with Vite
 docs/                Project documents, research notes, and designs
