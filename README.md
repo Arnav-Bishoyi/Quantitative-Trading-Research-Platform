@@ -6,7 +6,7 @@ I’m building two tools to study those questions. The **simulated exchange** ma
 
 The [experiment below](#how-do-market-makers-affect-the-spread) addresses the first question. The second is open. Historical replay, portfolio accounting and model training are [planned](#research-roadmap).
 
-[Quick start](#quick-start) · [Reproducible experiment](#how-do-market-makers-affect-the-spread) · [Architecture](#architecture) · [Matching engine](#limit-order-book) · [Dataset](#build-the-historical-dataset) · [API](#simulation-api)
+[Quick start](#quick-start) · [Reproducible experiment](#how-do-market-makers-affect-the-spread) · [Architecture](#architecture) · [Matching engine](#limit-order-book) · [Dataset](#build-the-historical-dataset) · [API](#simulation-api) · [Future research](#future-research-directions)
 
 ![Dashboard showing a completed 1,000-step AAPL simulation, market depth, trades and trader inventories](docs/images/dashboard.png)
 
@@ -301,14 +301,45 @@ The frontend has lint and build checks. It has no automated browser or component
 | Exchange and dashboard | Implemented | Four agents, limit order matching, run controls, charts and ledgers |
 | Historical data | Implemented | Single-stock loader, dated universe, validated panel and trailing features |
 | [Strategy interface](docs/backtesting-plan.md#2-define-a-reusable-strategy-interface) | Next | Separate target positions from order sizing and fills. Start with buy and hold, moving-average crossover and momentum. |
-| [Historical replay](docs/backtesting-design.md) | Planned | Decide at the close, execute at the next available open, charge commissions and mark whole-share positions at the close. Compare net return, drawdown and annualized Sharpe with buy and hold. |
-| [Model evaluation](docs/ml-trading-strategy.md) | Proposed | Compare a supervised autoencoder and multilayer perceptron with simpler models on unseen dates after costs. |
+| [Historical replay](docs/backtesting-design.md) | Planned | Track cash, positions, fees and equity for a strategy and a benchmark. Expose both through FastAPI and the dashboard. |
+| [Model evaluation](docs/ml-trading-strategy.md) | Proposed | Compare supervised forecasts with simpler rules on unseen dates after costs. |
+| [Portfolio and execution research](docs/backtesting-plan.md#after-the-first-release) | Later | Allocate shared capital across stocks and study how order book liquidity affects fills. |
 
-The proposed encoder would learn to reconstruct clean inputs and predict returns. A multilayer perceptron would receive both the original standardized features and the encoding, with separate outputs for 1-, 5- and 20-session returns. Only the one-session forecast would drive trades.
+## Future research directions
+
+These are proposed experiments. The first question is whether a more complex strategy can improve net returns and annualized Sharpe across multiple stocks and time periods while staying within drawdown and inference latency limits set before evaluation.
+
+### 1. Historical backtesting and statistical benchmarks
+
+Start with one stock per replay. Give each strategy the same starting cash, trading dates and commission schedule. A decision made after the close would trade whole shares at the next available open. Mark holdings at each close and compare cash, buy and hold, moving-average crossover and momentum using net return, maximum drawdown, annualized Sharpe, turnover and fees. Then repeat with adverse spread and slippage assumptions to see which results survive higher costs.
 
 **Why the execution clock matters.** A decision at close $t$ can first trade at open $t+1$. Its one-session target is $O_{t+2}/O_{t+1}-1$. The 20-session target needs the open at $t+21$, so even a training row dated before a test window can leak test prices. The [walk-forward plan](docs/ml-trading-strategy.md#walk-forward-evaluation) excludes labels that cross split boundaries and keeps every stock on a given date in the same split.
 
-Each initial replay would trade one stock with its own capital. Multi-stock allocation is a later research question.
+### 2. Supervised learning and ensemble methods
+
+Train a **supervised autoencoder and multilayer perceptron (MLP)** jointly across stocks in each walk-forward window. A decoder would reconstruct clean inputs from the encoding, while an auxiliary prediction head would learn future returns. The MLP would combine the original standardized features with the encoding to forecast 1-, 5- and 20-session returns. Only the one-session forecast would drive trades. Compare against a linear model and a plain MLP, then remove reconstruction and the longer-horizon targets in turn to measure what each contributes.
+
+The [follow-up experiments](docs/ml-trading-strategy.md#later-experiments-in-order) build on those comparisons.
+
+1. **LightGBM ensemble.** Train trees on the same dates and features. Compare each model alone with an equal blend of their one-session forecasts.
+2. **Market regime detection.** Use trailing volatility and trend to classify market conditions. Fit thresholds on training dates and report performance by regime before testing changes in exposure.
+3. **Dynamic ensemble weighting.** Compare fixed weights with bounded weights based on recent out-of-sample errors. Update weights only after the corresponding returns become observable. Track turnover and the delay in adapting to regime changes.
+
+**Compute and latency.** Benchmark repeated fits on a CPU and an [NVIDIA A100 or H200 allocation](docs/ml-trading-strategy.md#training-hardware) using identical splits. Record training time, peak memory and data transfer costs. For one stock and the full daily universe, report median and 95th-percentile latency separately for model inference and the full path from feature preparation to the risk decision.
+
+### 3. Portfolio optimization and risk management
+
+The first [position-sizing rule](docs/ml-trading-strategy.md#from-forecast-to-position) would cap long exposure, require expected entry profits to exceed round-trip costs plus a margin, and recheck affordability at the fill. A drawdown breach would override the forecast, queue an exit and block new exposure for the rest of the run.
+
+Multi-stock experiments would give all positions **one shared cash balance**. Compare allocation and rebalancing rules under stock and sector exposure limits. Measure whether diversification reduces drawdowns enough to justify the extra turnover and fees. Independent single-stock replays cannot answer that question.
+
+### 4. ML agents and order book execution
+
+The simulator records steps without a fixed duration, while the proposed forecasts use daily bars and peer observations. First define comparable inputs and train or validate a model on them. Then [adapt the strategy to the exchange](docs/ml-trading-strategy.md#where-this-fits-in-the-backend) with a funded agent that converts target positions into limit orders, tracks outstanding orders and updates inventory from actual fills.
+
+Hold the decision rule fixed and vary the trader mix. Compare fill rates, time to fill, execution prices and the gap between target and actual inventory when orders fill only partially.
+
+**Reinforcement learning and Transformers are deferred.** Revisit reinforcement learning once the simulator can support a credible execution objective and reward. Test Transformers if the supervised comparisons reveal a need for longer sequences that could justify their training and inference costs.
 
 ## Project origins
 
